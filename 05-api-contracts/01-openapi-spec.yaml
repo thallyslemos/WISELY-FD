@@ -1,0 +1,1338 @@
+openapi: 3.0.3
+info:
+  title: WISELY Library API
+  description: |
+    API REST para Sistema de Gerenciamento de Biblioteca.
+    
+    ## Autenticação
+    Esta API usa JWT (JSON Web Tokens) para autenticação. 
+    Inclua o token no header `Authorization: Bearer {token}`.
+    
+    ## Roles
+    - **ADMIN**: Acesso total ao sistema
+    - **LIBRARIAN**: Gerencia acervo e empréstimos
+    - **STUDENT**: Consulta e faz reservas
+  version: 1.0.0
+  contact:
+    name: Equipe WISELY
+    email: contato@wisely.library
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8080/api
+    description: Servidor de desenvolvimento
+  - url: https://api.wisely.library/api
+    description: Servidor de produção
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ==================== AUTENTICAÇÃO ====================
+  /auth/login:
+    post:
+      tags:
+        - Autenticação
+      summary: Realizar login
+      description: Autentica usuário e retorna tokens JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login bem-sucedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags:
+        - Autenticação
+      summary: Refresh token
+      description: Gera novo access token usando refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Token renovado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/logout:
+    post:
+      tags:
+        - Autenticação
+      summary: Realizar logout
+      description: Invalida o token de acesso
+      responses:
+        '204':
+          description: Logout realizado com sucesso
+
+  # ==================== USUÁRIOS ====================
+  /users:
+    get:
+      tags:
+        - Usuários
+      summary: Listar usuários
+      description: Retorna lista paginada de usuários (ADMIN only)
+      parameters:
+        - name: search
+          in: query
+          description: Termo de busca (username ou email)
+          schema:
+            type: string
+        - name: active
+          in: query
+          description: Filtrar por status ativo
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          description: Número da página
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          description: Tamanho da página
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista de usuários
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageUserResponse'
+
+    post:
+      tags:
+        - Usuários
+      summary: Criar usuário
+      description: Cria um novo usuário no sistema (ADMIN only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+      responses:
+        '201':
+          description: Usuário criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /users/{id}:
+    get:
+      tags:
+        - Usuários
+      summary: Buscar usuário por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Usuário encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Usuários
+      summary: Atualizar usuário
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+      responses:
+        '200':
+          description: Usuário atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+
+    delete:
+      tags:
+        - Usuários
+      summary: Excluir usuário
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Usuário excluído
+
+  # ==================== ALUNOS ====================
+  /students:
+    get:
+      tags:
+        - Alunos
+      summary: Listar alunos
+      parameters:
+        - name: search
+          in: query
+          description: Busca por nome, matrícula ou CPF
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Filtrar por status
+          schema:
+            $ref: '#/components/schemas/StudentStatus'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista de alunos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageStudentResponse'
+
+    post:
+      tags:
+        - Alunos
+      summary: Cadastrar aluno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentRequest'
+      responses:
+        '201':
+          description: Aluno criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+
+  /students/{matricula}:
+    get:
+      tags:
+        - Alunos
+      summary: Buscar aluno por matrícula
+      parameters:
+        - name: matricula
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Aluno encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentResponse'
+
+    put:
+      tags:
+        - Alunos
+      summary: Atualizar aluno
+      parameters:
+        - name: matricula
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentRequest'
+      responses:
+        '200':
+          description: Aluno atualizado
+
+    delete:
+      tags:
+        - Alunos
+      summary: Excluir aluno
+      parameters:
+        - name: matricula
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Aluno excluído
+
+  # ==================== LIVROS ====================
+  /books:
+    get:
+      tags:
+        - Livros
+      summary: Listar livros
+      description: Retorna lista paginada do acervo
+      parameters:
+        - name: search
+          in: query
+          description: Busca por título, autor ou ISBN
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          description: Filtrar por categoria
+          schema:
+            type: string
+            format: uuid
+        - name: disponivel
+          in: query
+          description: Apenas livros disponíveis
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista de livros
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageBookResponse'
+
+    post:
+      tags:
+        - Livros
+      summary: Cadastrar livro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookRequest'
+      responses:
+        '201':
+          description: Livro criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+
+  /books/{isbn}:
+    get:
+      tags:
+        - Livros
+      summary: Buscar livro por ISBN
+      parameters:
+        - name: isbn
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Livro encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetailResponse'
+
+    put:
+      tags:
+        - Livros
+      summary: Atualizar livro
+      parameters:
+        - name: isbn
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookRequest'
+      responses:
+        '200':
+          description: Livro atualizado
+
+    delete:
+      tags:
+        - Livros
+      summary: Excluir livro
+      parameters:
+        - name: isbn
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Livro excluído
+
+  # ==================== EMPRÉSTIMOS ====================
+  /loans:
+    get:
+      tags:
+        - Empréstimos
+      summary: Listar empréstimos
+      parameters:
+        - name: matricula
+          in: query
+          description: Filtrar por aluno
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/LoanStatus'
+        - name: atrasado
+          in: query
+          description: Apenas atrasados
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista de empréstimos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageLoanResponse'
+
+    post:
+      tags:
+        - Empréstimos
+      summary: Registrar empréstimo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanRequest'
+      responses:
+        '201':
+          description: Empréstimo criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+
+  /loans/{id}:
+    get:
+      tags:
+        - Empréstimos
+      summary: Buscar empréstimo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Empréstimo encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+
+  /loans/{id}/return:
+    post:
+      tags:
+        - Empréstimos
+      summary: Registrar devolução
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanReturnRequest'
+      responses:
+        '200':
+          description: Devolução processada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+
+  /loans/{id}/renew:
+    post:
+      tags:
+        - Empréstimos
+      summary: Renovar empréstimo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Empréstimo renovado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+
+  /loans/{id}/fine:
+    get:
+      tags:
+        - Empréstimos
+      summary: Calcular multa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Valor da multa
+          content:
+            application/json:
+              schema:
+                type: number
+                format: decimal
+
+  /loans/overdue:
+    get:
+      tags:
+        - Empréstimos
+      summary: Empréstimos atrasados
+      responses:
+        '200':
+          description: Lista de empréstimos atrasados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageLoanResponse'
+
+  # ==================== RESERVAS ====================
+  /reservations:
+    get:
+      tags:
+        - Reservas
+      summary: Listar reservas
+      parameters:
+        - name: matricula
+          in: query
+          description: Filtrar por aluno
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista de reservas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageReservationResponse'
+
+    post:
+      tags:
+        - Reservas
+      summary: Criar reserva
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationRequest'
+      responses:
+        '201':
+          description: Reserva criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+
+  /reservations/{id}:
+    get:
+      tags:
+        - Reservas
+      summary: Buscar reserva
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Reserva encontrada
+
+    delete:
+      tags:
+        - Reservas
+      summary: Cancelar reserva
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Reserva cancelada
+
+  /reservations/book/{isbn}/queue:
+    get:
+      tags:
+        - Reservas
+      summary: Fila de reservas por livro
+      parameters:
+        - name: isbn
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Fila ordenada
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationResponse'
+
+  # ==================== RELATÓRIOS ====================
+  /reports/dashboard:
+    get:
+      tags:
+        - Relatórios
+      summary: Estatísticas do dashboard
+      responses:
+        '200':
+          description: Estatísticas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardStats'
+
+  /reports/loans:
+    get:
+      tags:
+        - Relatórios
+      summary: Relatório de empréstimos
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Relatório
+
+  /reports/books/most-loaned:
+    get:
+      tags:
+        - Relatórios
+      summary: Livros mais emprestados
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista ordenada
+
+  /reports/fines:
+    get:
+      tags:
+        - Relatórios
+      summary: Relatório de multas
+      responses:
+        '200':
+          description: Estatísticas financeiras
+
+components:
+  # ==================== SECURITY SCHEMES ====================
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  # ==================== RESPONSES ====================
+  responses:
+    Unauthorized:
+      description: Não autorizado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Recurso não encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Conflict:
+      description: Conflito (recurso já existe)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    BadRequest:
+      description: Requisição inválida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  # ==================== SCHEMAS ====================
+  schemas:
+    # Enums
+    UserRole:
+      type: string
+      enum: [ADMIN, LIBRARIAN, STUDENT]
+
+    LoanStatus:
+      type: string
+      enum: [ATIVO, DEVOLVIDO, ATRASADO, RENOVADO]
+
+    FineStatus:
+      type: string
+      enum: [PENDENTE, PAGO, PERDOADO]
+
+    ReservationStatus:
+      type: string
+      enum: [ATIVA, ATENDIDA, CANCELADA, EXPIRADA]
+
+    StudentStatus:
+      type: string
+      enum: [ATIVO, INATIVO, SUSPENSO]
+
+    # Auth
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          example: "admin"
+        password:
+          type: string
+          minLength: 6
+          format: password
+          example: "senha123"
+
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIs..."
+
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIs..."
+        refreshToken:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIs..."
+        tokenType:
+          type: string
+          example: "Bearer"
+        expiresIn:
+          type: integer
+          example: 3600
+        username:
+          type: string
+          example: "admin"
+        email:
+          type: string
+          example: "admin@wisely.library"
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRole'
+
+    # User
+    UserRequest:
+      type: object
+      required:
+        - username
+        - password
+        - email
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+        password:
+          type: string
+          minLength: 6
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRole'
+        active:
+          type: boolean
+          default: true
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+        active:
+          type: boolean
+        emailVerified:
+          type: boolean
+        lastLogin:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRole'
+
+    PageUserResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+
+    # Student
+    StudentRequest:
+      type: object
+      required:
+        - matricula
+        - nome
+        - cpf
+        - email
+      properties:
+        matricula:
+          type: string
+          maxLength: 20
+          example: "202400123"
+        nome:
+          type: string
+          maxLength: 150
+          example: "Ana Paula Silva"
+        cpf:
+          type: string
+          maxLength: 14
+          example: "123.456.789-00"
+        email:
+          type: string
+          format: email
+          example: "ana.silva@universidade.edu"
+        telefone:
+          type: string
+          maxLength: 15
+          example: "(11) 98765-4321"
+        dataNascimento:
+          type: string
+          format: date
+          example: "2000-05-15"
+        endereco:
+          type: string
+        curso:
+          type: string
+          example: "Engenharia de Software"
+        status:
+          $ref: '#/components/schemas/StudentStatus'
+
+    StudentResponse:
+      type: object
+      properties:
+        matricula:
+          type: string
+        nome:
+          type: string
+        cpf:
+          type: string
+        email:
+          type: string
+        telefone:
+          type: string
+        dataNascimento:
+          type: string
+          format: date
+        endereco:
+          type: string
+        curso:
+          type: string
+        status:
+          $ref: '#/components/schemas/StudentStatus'
+        createdAt:
+          type: string
+          format: date-time
+
+    PageStudentResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentResponse'
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+
+    # Book
+    BookRequest:
+      type: object
+      required:
+        - isbn
+        - titulo
+        - autor
+        - totalExemplares
+      properties:
+        isbn:
+          type: string
+          maxLength: 13
+          example: "9780132350884"
+        titulo:
+          type: string
+          maxLength: 200
+          example: "Clean Code"
+        subtitulo:
+          type: string
+          maxLength: 200
+          example: "A Handbook of Agile Software Craftsmanship"
+        autor:
+          type: string
+          maxLength: 100
+          example: "Robert C. Martin"
+        coAutores:
+          type: string
+        editora:
+          type: string
+          example: "Prentice Hall"
+        anoPublicacao:
+          type: integer
+          example: 2008
+        edicao:
+          type: string
+        genero:
+          type: string
+        idioma:
+          type: string
+          default: "Português"
+        totalExemplares:
+          type: integer
+          minimum: 0
+          example: 5
+        sinopse:
+          type: string
+        palavrasChave:
+          type: string
+          example: "clean code, agile, software craftsmanship"
+        categoriaId:
+          type: string
+          format: uuid
+        localizacao:
+          type: string
+          example: "Estante A-12"
+
+    BookResponse:
+      type: object
+      properties:
+        isbn:
+          type: string
+        titulo:
+          type: string
+        autor:
+          type: string
+        editora:
+          type: string
+        anoPublicacao:
+          type: integer
+        totalExemplares:
+          type: integer
+        exemplaresDisponiveis:
+          type: integer
+        categoria:
+          $ref: '#/components/schemas/CategoryResponse'
+
+    BookDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/BookResponse'
+        - type: object
+          properties:
+            subtitulo:
+              type: string
+            coAutores:
+              type: string
+            edicao:
+              type: string
+            genero:
+              type: string
+            idioma:
+              type: string
+            sinopse:
+              type: string
+            palavrasChave:
+              type: string
+            capaUrl:
+              type: string
+            localizacao:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+
+    PageBookResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookResponse'
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+
+    CategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        descricao:
+          type: string
+        cor:
+          type: string
+          example: "#3B82F6"
+
+    # Loan
+    LoanRequest:
+      type: object
+      required:
+        - alunoMatricula
+        - livroIsbn
+        - bibliotecarioId
+      properties:
+        alunoMatricula:
+          type: string
+          example: "202400123"
+        livroIsbn:
+          type: string
+          example: "9780132350884"
+        copyId:
+          type: string
+          format: uuid
+        reservaId:
+          type: string
+          format: uuid
+        bibliotecarioId:
+          type: string
+          format: uuid
+
+    LoanReturnRequest:
+      type: object
+      properties:
+        observacoes:
+          type: string
+
+    LoanResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        alunoMatricula:
+          type: string
+        alunoNome:
+          type: string
+        livroIsbn:
+          type: string
+        livroTitulo:
+          type: string
+        copyId:
+          type: string
+          format: uuid
+        codigoBarras:
+          type: string
+        dataEmprestimo:
+          type: string
+          format: date-time
+        dataDevolucaoPrevista:
+          type: string
+          format: date
+        dataDevolucaoEfetiva:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/LoanStatus'
+        valorMulta:
+          type: number
+          format: decimal
+        statusMulta:
+          $ref: '#/components/schemas/FineStatus'
+        renovacoes:
+          type: integer
+        observacoes:
+          type: string
+
+    PageLoanResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoanResponse'
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+
+    # Reservation
+    ReservationRequest:
+      type: object
+      required:
+        - alunoMatricula
+        - livroIsbn
+      properties:
+        alunoMatricula:
+          type: string
+        livroIsbn:
+          type: string
+
+    ReservationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        alunoMatricula:
+          type: string
+        alunoNome:
+          type: string
+        livroIsbn:
+          type: string
+        livroTitulo:
+          type: string
+        posicaoFila:
+          type: integer
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        dataReserva:
+          type: string
+          format: date-time
+        dataExpiracao:
+          type: string
+          format: date
+
+    PageReservationResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationResponse'
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+
+    # Dashboard
+    DashboardStats:
+      type: object
+      properties:
+        totalLivros:
+          type: integer
+        totalAlunos:
+          type: integer
+        emprestimosAtivos:
+          type: integer
+        multasPendentes:
+          type: number
+          format: decimal
+        emprestimosAtrasados:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoanResponse'
+        livrosMaisEmprestados:
+          type: array
+          items:
+            type: object
+            properties:
+              livro:
+                $ref: '#/components/schemas/BookResponse'
+              count:
+                type: integer
+        atividadeRecente:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              tipo:
+                type: string
+                enum: [EMPRESTIMO, DEVOLUCAO, RESERVA, CADASTRO]
+              descricao:
+                type: string
+              data:
+                type: string
+                format: date-time
+
+    # Error
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
