@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
+import { toast } from 'sonner';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
@@ -23,7 +24,17 @@ api.interceptors.request.use(
 
 // Response interceptor - handle errors
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Show success toast for mutations (POST, PUT, DELETE)
+    const method = response.config?.method?.toUpperCase();
+    if (method && ['POST', 'PUT', 'DELETE'].includes(method)) {
+      const message = (response.data as { message?: string })?.message;
+      if (message) {
+        toast.success(message);
+      }
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     if (error.response?.status === 401) {
       const refreshToken = localStorage.getItem('refreshToken');
@@ -45,6 +56,11 @@ api.interceptors.response.use(
         }
       }
     }
+    // Show error toast
+    const errorData = error.response?.data as { message?: string; error?: string };
+    const errorMessage = errorData?.message || errorData?.error || 'Erro na requisição';
+    toast.error(errorMessage);
+    
     return Promise.reject(error);
   }
 );
