@@ -17,20 +17,25 @@ public interface StudentRepository extends JpaRepository<Student, String> {
 
     Optional<Student> findByCpf(String cpf);
 
+    boolean existsByCpf(String cpf);
+
     Optional<Student> findByEmail(String email);
+
+    boolean existsByEmail(String email);
 
     Optional<Student> findByUserId(UUID userId);
 
     Page<Student> findByStatus(StudentStatus status, Pageable pageable);
 
-    @Query("SELECT s FROM Student s WHERE " +
-           "(:search IS NULL OR LOWER(s.nome) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+    @Query(value = "SELECT * FROM students s WHERE " +
+           "(:search IS NULL OR :search = '' OR LOWER(s.nome) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "s.matricula LIKE CONCAT('%', :search, '%') OR " +
            "s.cpf LIKE CONCAT('%', :search, '%')) AND " +
            "(:status IS NULL OR s.status = :status) AND " +
-           "(:curso IS NULL OR LOWER(s.curso) LIKE LOWER(CONCAT('%', :curso, '%')))")
+           "(:curso IS NULL OR :curso = '' OR LOWER(s.curso) LIKE LOWER(CONCAT('%', :curso, '%')))",
+           nativeQuery = true)
     Page<Student> findWithFilters(@Param("search") String search,
-                                   @Param("status") StudentStatus status,
+                                   @Param("status") String status,
                                    @Param("curso") String curso,
                                    Pageable pageable);
 

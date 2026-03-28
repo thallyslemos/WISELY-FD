@@ -23,12 +23,15 @@ public interface BookRepository extends JpaRepository<Book, String> {
 
     Page<Book> findByExemplaresDisponiveisGreaterThan(int minDisponiveis, Pageable pageable);
 
-    @Query("SELECT b FROM Book b WHERE " +
-           "(:search IS NULL OR LOWER(b.titulo) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+    @Query(value = "SELECT * FROM books b WHERE " +
+           "(:search IS NULL OR :search = '' OR LOWER(b.titulo) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "LOWER(b.autor) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "b.isbn LIKE CONCAT('%', :search, '%')) AND " +
-           "(:categoryId IS NULL OR b.category.id = :categoryId) AND " +
-           "(:disponivel IS NULL OR (b.exemplaresDisponiveis > 0) = :disponivel)")
+           "(:categoryId IS NULL OR b.categoria_id = :categoryId) AND " +
+           "(:disponivel IS NULL OR " +
+           "(:disponivel = true AND b.exemplares_disponiveis > 0) OR " +
+           "(:disponivel = false AND b.exemplares_disponiveis = 0))",
+           nativeQuery = true)
     Page<Book> findWithFilters(@Param("search") String search,
                                 @Param("categoryId") UUID categoryId,
                                 @Param("disponivel") Boolean disponivel,

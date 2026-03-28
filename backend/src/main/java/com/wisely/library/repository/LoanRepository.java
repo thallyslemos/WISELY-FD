@@ -35,11 +35,16 @@ public interface LoanRepository extends JpaRepository<Loan, UUID> {
     @Query("SELECT COUNT(l) FROM Loan l WHERE l.student.matricula = :matricula AND l.status = 'ATIVO'")
     long countActiveByStudent(@Param("matricula") String matricula);
 
+    @Query("SELECT COUNT(l) > 0 FROM Loan l WHERE l.student.matricula = :matricula AND l.status = 'ATIVO'")
+    boolean hasActiveLoans(@Param("matricula") String matricula);
+
     @Query("SELECT l FROM Loan l WHERE " +
            "(:matricula IS NULL OR l.student.matricula = :matricula) AND " +
            "(:isbn IS NULL OR l.book.isbn = :isbn) AND " +
            "(:status IS NULL OR l.status = :status) AND " +
-           "(:atrasado IS NULL OR (l.status = 'ATIVO' AND l.dataDevolucaoPrevista < CURRENT_DATE) = :atrasado)")
+           "(:atrasado IS NULL OR " +
+           "(:atrasado = TRUE AND l.status = 'ATIVO' AND l.dataDevolucaoPrevista < CURRENT_DATE) OR " +
+           "(:atrasado = FALSE AND (l.status != 'ATIVO' OR l.dataDevolucaoPrevista >= CURRENT_DATE)))")
     Page<Loan> findWithFilters(@Param("matricula") String matricula,
                                 @Param("isbn") String isbn,
                                 @Param("status") LoanStatus status,
