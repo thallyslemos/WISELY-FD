@@ -27,6 +27,13 @@ public class ReservationController {
 
     private final ReservationService reservationService;
 
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    @Operation(summary = "Listar reservas", description = "Retorna lista paginada de reservas")
+    public ResponseEntity<Page<ReservationResponseDTO>> getAllReservations(Pageable pageable) {
+        return ResponseEntity.ok(reservationService.getAllReservations(pageable));
+    }
+
     @GetMapping("/book/{isbn}/queue")
     @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
     @Operation(summary = "Fila de reservas", description = "Retorna fila ordenada por livro")

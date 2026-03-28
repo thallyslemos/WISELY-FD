@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ReservationService {
+    Page<ReservationResponseDTO> getAllReservations(Pageable pageable);
     ReservationResponseDTO createReservation(ReservationRequestDTO request);
     ReservationResponseDTO getReservationById(UUID id);
     Page<ReservationResponseDTO> getReservationsByStudent(String matricula, Pageable pageable);

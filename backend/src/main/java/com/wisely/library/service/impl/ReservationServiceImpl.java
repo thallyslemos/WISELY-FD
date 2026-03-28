@@ -38,6 +38,13 @@ public class ReservationServiceImpl implements ReservationService {
     private final LibrarySettingsRepository settingsRepository;
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<ReservationResponseDTO> getAllReservations(Pageable pageable) {
+        return reservationRepository.findAll(pageable)
+                .map(this::toResponseDTO);
+    }
+
+    @Override
     @Transactional
     public ReservationResponseDTO createReservation(ReservationRequestDTO request) {
         log.info("Criando reserva para aluno: {}, livro: {}", 
