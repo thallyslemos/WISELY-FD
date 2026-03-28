@@ -8,6 +8,7 @@ import com.wisely.library.exception.BusinessException;
 import com.wisely.library.exception.ResourceNotFoundException;
 import com.wisely.library.repository.*;
 import com.wisely.library.service.LoanService;
+import com.wisely.library.util.SortValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -233,6 +234,7 @@ public class LoanServiceImpl implements LoanService {
     @Override
     @Transactional(readOnly = true)
     public Page<LoanResponseDTO> getAllLoans(Pageable pageable) {
+        SortValidator.validateLoanSort(pageable);
         return loanRepository.findAll(pageable).map(this::toResponseDTO);
     }
 

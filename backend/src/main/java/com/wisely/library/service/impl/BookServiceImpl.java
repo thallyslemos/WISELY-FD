@@ -15,6 +15,7 @@ import com.wisely.library.repository.BookRepository;
 import com.wisely.library.repository.CategoryRepository;
 import com.wisely.library.repository.LoanRepository;
 import com.wisely.library.service.BookService;
+import com.wisely.library.util.SortValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -95,6 +96,7 @@ public class BookServiceImpl implements BookService {
     @Override
     @Transactional(readOnly = true)
     public Page<BookResponseDTO> getAllBooks(String search, UUID categoryId, Boolean disponivel, Pageable pageable) {
+        SortValidator.validateBookSort(pageable);
         return bookRepository.findWithFilters(search, categoryId, disponivel, pageable)
                 .map(this::toResponseDTO);
     }

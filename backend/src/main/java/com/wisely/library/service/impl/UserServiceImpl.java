@@ -10,6 +10,7 @@ import com.wisely.library.exception.ResourceNotFoundException;
 import com.wisely.library.repository.RoleRepository;
 import com.wisely.library.repository.UserRepository;
 import com.wisely.library.service.UserService;
+import com.wisely.library.util.SortValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -72,6 +73,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public Page<UserResponseDTO> getAllUsers(String search, Boolean active, Pageable pageable) {
+        SortValidator.validateUserSort(pageable);
         return userRepository.findWithFilters(search, active, pageable)
                 .map(this::toResponseDTO);
     }

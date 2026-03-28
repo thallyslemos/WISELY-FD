@@ -14,6 +14,7 @@ import com.wisely.library.repository.LibrarySettingsRepository;
 import com.wisely.library.repository.ReservationRepository;
 import com.wisely.library.repository.StudentRepository;
 import com.wisely.library.service.ReservationService;
+import com.wisely.library.util.SortValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -40,6 +41,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     @Transactional(readOnly = true)
     public Page<ReservationResponseDTO> getAllReservations(Pageable pageable) {
+        SortValidator.validateReservationSort(pageable);
         return reservationRepository.findAll(pageable)
                 .map(this::toResponseDTO);
     }

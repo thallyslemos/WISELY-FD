@@ -9,6 +9,7 @@ import com.wisely.library.exception.ResourceNotFoundException;
 import com.wisely.library.repository.LoanRepository;
 import com.wisely.library.repository.StudentRepository;
 import com.wisely.library.service.StudentService;
+import com.wisely.library.util.SortValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -62,7 +63,8 @@ public class StudentServiceImpl implements StudentService {
     @Override
     @Transactional(readOnly = true)
     public Page<StudentResponseDTO> getAllStudents(String search, String status, String curso, Pageable pageable) {
-        String studentStatus = status != null ? StudentStatus.valueOf(status).name() : null;
+        SortValidator.validateStudentSort(pageable);
+        StudentStatus studentStatus = status != null ? StudentStatus.valueOf(status) : null;
         return studentRepository.findWithFilters(search, studentStatus, curso, pageable)
                 .map(this::toResponseDTO);
     }

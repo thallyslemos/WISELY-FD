@@ -33,11 +33,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("UPDATE User u SET u.lastLogin = :lastLogin WHERE u.id = :userId")
     void updateLastLogin(@Param("userId") UUID userId, @Param("lastLogin") LocalDateTime lastLogin);
 
-    @Query(value = "SELECT * FROM users u WHERE " +
+    @Query("SELECT u FROM User u WHERE " +
            "(:search IS NULL OR :search = '' OR LOWER(u.username) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%'))) AND " +
-           "(:active IS NULL OR u.active = :active)",
-           nativeQuery = true)
+           "(:active IS NULL OR u.active = :active)")
     Page<User> findWithFilters(@Param("search") String search, 
                                 @Param("active") Boolean active, 
                                 Pageable pageable);

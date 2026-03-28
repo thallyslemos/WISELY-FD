@@ -27,15 +27,14 @@ public interface StudentRepository extends JpaRepository<Student, String> {
 
     Page<Student> findByStatus(StudentStatus status, Pageable pageable);
 
-    @Query(value = "SELECT * FROM students s WHERE " +
+    @Query("SELECT s FROM Student s WHERE " +
            "(:search IS NULL OR :search = '' OR LOWER(s.nome) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "s.matricula LIKE CONCAT('%', :search, '%') OR " +
            "s.cpf LIKE CONCAT('%', :search, '%')) AND " +
            "(:status IS NULL OR s.status = :status) AND " +
-           "(:curso IS NULL OR :curso = '' OR LOWER(s.curso) LIKE LOWER(CONCAT('%', :curso, '%')))",
-           nativeQuery = true)
+           "(:curso IS NULL OR :curso = '' OR LOWER(s.curso) LIKE LOWER(CONCAT('%', :curso, '%')))")
     Page<Student> findWithFilters(@Param("search") String search,
-                                   @Param("status") String status,
+                                   @Param("status") StudentStatus status,
                                    @Param("curso") String curso,
                                    Pageable pageable);
 
