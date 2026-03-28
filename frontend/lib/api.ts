@@ -108,3 +108,15 @@ export const studentsApi = {
 export const reportsApi = {
   getDashboardStats: () => api.get('/reports/dashboard'),
 };
+
+export const reservationsApi = {
+  getAll: (params?: { search?: string; status?: string; page?: number; size?: number }) =>
+    api.get('/reservations', { params }),
+  getById: (id: string) => api.get(`/reservations/${id}`),
+  cancel: (id: string) => api.post(`/reservations/${id}/cancel`),
+};
+
+export const settingsApi = {
+  get: () => api.get('/settings'),
+  update: (data: unknown) => api.put('/settings', data),
+};

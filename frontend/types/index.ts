@@ -95,6 +95,7 @@ export interface Loan {
   statusMulta?: FineStatus;
   renovacoes: number;
   observacoes?: string;
+  diasAtraso?: number;
 }
 
 // Reservation
@@ -111,6 +112,14 @@ export interface Reservation {
   notificadoEm?: string;
 }
 
+// Activity
+export interface Activity {
+  id: string;
+  tipo: 'EMPRESTIMO' | 'DEVOLUCAO' | 'RESERVA' | 'CADASTRO';
+  descricao: string;
+  data: string;
+}
+
 // Dashboard
 export interface DashboardStats {
   totalLivros: number;
@@ -120,6 +129,7 @@ export interface DashboardStats {
   multasPendentes: number;
   emprestimosAtrasadosLista: Loan[];
   livrosMaisEmprestados: { livro: Book; count: number }[];
+  atividadeRecente: Activity[];
 }
 
 // Pagination
