@@ -4,6 +4,10 @@
 
 Sistema de Gerenciamento de Biblioteca desenvolvido como projeto acadêmico para a disciplina de Frameworks de Desenvolvimento.
 
+<!-- GIF em /docs/assets/wisely.gif-->
+![Demonstração interface](/docs/assets/wisely.gif)
+
+
 ### Tecnologias
 - **Backend**: Spring Boot 3.2, Java 17, PostgreSQL 15
 - **Frontend**: Next.js 14, React 18, TypeScript, Tailwind CSS

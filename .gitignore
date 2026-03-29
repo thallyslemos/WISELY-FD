@@ -1,0 +1,116 @@
+# WISELY Library System - Git Ignore
+
+# ============================================
+# Backend (Java/Spring Boot)
+# ============================================
+/backend/target/
+/backend/!.mvn/wrapper/maven-wrapper.jar
+/backend/!**/src/main/**/target/
+/backend/!**/src/test/**/target/
+
+# Maven
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+
+# IDE - IntelliJ IDEA
+backend/.idea/
+backend/*.iws
+backend/*.iml
+backend/*.ipr
+
+# IDE - Eclipse
+backend/.apt_generated
+backend/.classpath
+backend/.factorypath
+backend/.project
+backend/.settings
+backend/.springBeans
+backend/.sts4-cache
+
+# IDE - NetBeans
+backend/nbproject/private/
+backend/nbbuild/
+backend/dist/
+backend/nbdist/
+backend/.nb-gradle/
+
+# Build
+backend/build/
+!backend/**/src/main/**/build/
+!backend/**/src/test/**/build/
+
+# Logs
+backend/*.log
+backend/logs/
+
+# ============================================
+# Frontend (Next.js/Node.js)
+# ============================================
+/frontend/node_modules/
+/frontend/.next/
+/frontend/out/
+
+# Production build
+frontend/build/
+
+# Environment variables
+frontend/.env
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# Logs
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/.pnpm-debug.log*
+
+# IDE
+frontend/.idea/
+frontend/.vscode/
+
+# Testing
+frontend/coverage/
+
+# Misc
+frontend/.DS_Store
+frontend/*.pem
+
+# ============================================
+# Docker
+# ============================================
+.env
+.env.local
+.env.*.local
+
+# Volumes
+pgdata/
+
+# ============================================
+# Geral
+# ============================================
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Backup files
+*.bak
+*.backup
+
+# Temporários
+tmp/
+temp/
+*.tmp

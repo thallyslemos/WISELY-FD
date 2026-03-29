@@ -1,0 +1,53 @@
+# WISELY Library System - Docker Compose
+# Fase 0: Infraestrutura (PostgreSQL + PGAdmin)
+# 
+# NOTA: Backend e Frontend serão adicionados nas Fases 1 e 3
+# quando o código estiver pronto.
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: wisely-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: wisely_library
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./01-modelagem-dados/02-ddl-script.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./01-modelagem-dados/03-seed-dataset.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - wisely-network
+
+  # PGAdmin (Interface web para PostgreSQL)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: wisely-pgadmin
+    restart: unless-stopped
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@wisely.library
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - wisely-network
+
+volumes:
+  pgdata:
+
+networks:
+  wisely-network:
+    driver: bridge
