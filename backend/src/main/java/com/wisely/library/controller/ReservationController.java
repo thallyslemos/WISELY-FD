@@ -72,4 +72,12 @@ public class ReservationController {
         reservationService.cancelReservation(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    @Operation(summary = "Cancelar reserva", description = "Remove reserva e reorganiza fila")
+    public ResponseEntity<Void> cancelReservationPost(@PathVariable UUID id) {
+        reservationService.cancelReservation(id);
+        return ResponseEntity.noContent().build();
+    }
 }

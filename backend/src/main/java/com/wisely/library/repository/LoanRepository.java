@@ -63,12 +63,12 @@ public interface LoanRepository extends JpaRepository<Loan, UUID> {
     @Query("UPDATE Loan l SET l.dataDevolucaoPrevista = :novaData, l.renovacoes = l.renovacoes + 1, l.status = 'RENOVADO' WHERE l.id = :loanId")
     void renewLoan(@Param("loanId") UUID loanId, @Param("novaData") LocalDate novaData);
 
-    @Query("SELECT COUNT(l) FROM Loan l WHERE l.status = 'ATIVO'")
+    @Query("SELECT COUNT(l) FROM Loan l WHERE l.status IN ('ATIVO', 'RENOVADO')")
     long countActiveLoans();
 
     @Query("SELECT COUNT(l) FROM Loan l WHERE l.status = 'ATIVO' AND l.dataDevolucaoPrevista < CURRENT_DATE")
     long countOverdueLoans();
 
-    @Query("SELECT SUM(l.valorMulta) FROM Loan l WHERE l.statusMulta = 'PENDENTE'")
+    @Query("SELECT COALESCE(SUM(l.valorMulta), 0) FROM Loan l WHERE l.valorMulta > 0 AND (l.statusMulta = 'PENDENTE' OR l.statusMulta IS NULL)")
     BigDecimal sumPendingFines();
 }
