@@ -7,6 +7,7 @@ import com.wisely.library.enums.*;
 import com.wisely.library.exception.BusinessException;
 import com.wisely.library.exception.ResourceNotFoundException;
 import com.wisely.library.repository.*;
+import com.wisely.library.repository.UserRepository;
 import com.wisely.library.service.LoanService;
 import com.wisely.library.util.SortValidator;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -34,6 +36,7 @@ public class LoanServiceImpl implements LoanService {
     private final BookCopyRepository bookCopyRepository;
     private final ReservationRepository reservationRepository;
     private final LibrarySettingsRepository settingsRepository;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional
@@ -86,10 +89,18 @@ public class LoanServiceImpl implements LoanService {
             reservationRepository.markAsAttended(reservation.getId());
         }
 
-        // Criar empréstimo
-        User bibliotecario = new User();
-        bibliotecario.setId(request.getBibliotecarioId() != null ? 
-                request.getBibliotecarioId() : UUID.randomUUID());
+        // Buscar bibliotecário logado
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        
+        String username;
+        if (principal instanceof User) {
+            username = ((User) principal).getUsername();
+        } else {
+            username = principal.toString();
+        }
+        
+        User bibliotecario = userRepository.findByUsername(username)
+                .orElseThrow(() -> new BusinessException("Usuário não encontrado: " + username));
 
         LocalDate dataDevolucao = LocalDate.now().plusDays(settings.getDiasEmprestimo());
 
