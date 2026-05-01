@@ -2,13 +2,26 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Calendar, RefreshCw, RotateCcw } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Plus, Search, Calendar, RefreshCw, RotateCcw, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Table,
   TableBody,
@@ -20,6 +33,13 @@ import {
 import { loansApi } from '@/lib/api';
 import type { Loan } from '@/types';
 
+const loanSchema = z.object({
+  alunoMatricula: z.string().min(1, 'Matrícula do aluno obrigatória'),
+  livroIsbn: z.string().min(10, 'ISBN inválido').max(13),
+});
+
+type LoanFormData = z.infer<typeof loanSchema>;
+
 const statusConfig = {
   ATIVO: { label: 'Ativo', variant: 'default' as const, color: 'bg-blue-100 text-blue-800' },
   DEVOLVIDO: { label: 'Devolvido', variant: 'secondary' as const, color: 'bg-green-100 text-green-800' },
@@ -29,6 +49,7 @@ const statusConfig = {
 
 export default function LoansPage() {
   const [search, setSearch] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: loans, isLoading } = useQuery({
@@ -36,6 +57,28 @@ export default function LoansPage() {
     queryFn: async () => {
       const response = await loansApi.getAll();
       return response.data.content || [];
+    },
+  });
+
+  const form = useForm<LoanFormData>({
+    resolver: zodResolver(loanSchema),
+    defaultValues: {
+      alunoMatricula: '',
+      livroIsbn: '',
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: LoanFormData) =>
+      loansApi.create({
+        alunoMatricula: data.alunoMatricula.trim(),
+        livroIsbn: data.livroIsbn.trim(),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['loans'] });
+      toast.success('Empréstimo registrado');
+      setCreateOpen(false);
+      form.reset({ alunoMatricula: '', livroIsbn: '' });
     },
   });
 
@@ -53,9 +96,15 @@ export default function LoansPage() {
     },
   });
 
-  const filteredLoans = loans?.filter((loan: Loan) =>
-    loan.alunoNome?.toLowerCase().includes(search.toLowerCase()) ||
-    loan.livroTitulo?.toLowerCase().includes(search.toLowerCase())
+  const handleOpenChange = (open: boolean) => {
+    setCreateOpen(open);
+    if (!open) form.reset();
+  };
+
+  const filteredLoans = loans?.filter(
+    (loan: Loan) =>
+      loan.alunoNome?.toLowerCase().includes(search.toLowerCase()) ||
+      loan.livroTitulo?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -65,11 +114,58 @@ export default function LoansPage() {
           <h1 className="text-2xl font-semibold text-slate-900">Empréstimos</h1>
           <p className="text-slate-500 mt-1">Gerencie os empréstimos de livros</p>
         </div>
-        <Button>
+        <Button type="button" onClick={() => setCreateOpen(true)}>
           <Plus className="w-4 h-4 mr-2" />
           Novo Empréstimo
         </Button>
       </div>
+
+      <Dialog open={createOpen} onOpenChange={handleOpenChange}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Novo empréstimo</DialogTitle>
+            <DialogDescription>
+              Informe aluno ativo e livro com exemplar disponível. O exemplar é escolhido
+              automaticamente pelo sistema.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
+            className="grid gap-4 py-2"
+          >
+            <div className="grid gap-2">
+              <Label htmlFor="loan-mat">Matrícula do aluno *</Label>
+              <Input id="loan-mat" {...form.register('alunoMatricula')} placeholder="Ex: 2024001" />
+              {form.formState.errors.alunoMatricula && (
+                <p className="text-sm text-destructive">
+                  {form.formState.errors.alunoMatricula.message}
+                </p>
+              )}
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="loan-isbn">ISBN do livro *</Label>
+              <Input id="loan-isbn" {...form.register('livroIsbn')} placeholder="978..." />
+              {form.formState.errors.livroIsbn && (
+                <p className="text-sm text-destructive">{form.formState.errors.livroIsbn.message}</p>
+              )}
+            </div>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleOpenChange(false)}
+                disabled={createMutation.isPending}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Registrar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>
